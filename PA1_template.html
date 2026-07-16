@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Activity Monitoring Data Analysis</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:900px;margin:40px auto;line-height:1.55;color:#222}
+h1,h2{color:#17365d} code{background:#f3f3f3;padding:2px 4px}
+pre{background:#f6f8fa;padding:14px;overflow:auto;border:1px solid #ddd}
+img{max-width:100%;border:1px solid #ddd;margin:10px 0 24px}
+</style>
+</head>
+<body>
+<h1>Activity Monitoring Data Analysis</h1>
+<p>This report analyzes personal activity-monitoring data collected in 5-minute intervals during October and November 2012.</p>
+
+<h2>Loading and preprocessing the data</h2>
+<pre><code>activity &lt;- read.csv("activity.csv", stringsAsFactors = FALSE)
+activity$date &lt;- as.Date(activity$date, format = "%Y-%m-%d")</code></pre>
+<p>The dataset contains <strong>17,568 observations</strong>.</p>
+
+<h2>Mean total number of steps taken per day</h2>
+<pre><code>daily.steps &lt;- aggregate(steps ~ date, data = activity, FUN = sum, na.rm = TRUE)
+all.missing.days &lt;- tapply(activity$steps, activity$date, function(x) all(is.na(x)))
+daily.steps &lt;- daily.steps[!all.missing.days[as.character(daily.steps$date)], ]
+mean(daily.steps$steps)
+median(daily.steps$steps)</code></pre>
+<img src="figure/daily_steps_histogram.png" alt="Histogram of daily steps">
+<p>The mean total number of steps per day is <strong>10766.19</strong>, and the median is <strong>10765</strong>.</p>
+
+<h2>Average daily activity pattern</h2>
+<pre><code>interval.means &lt;- aggregate(steps ~ interval, data = activity, FUN = mean, na.rm = TRUE)
+plot(interval.means$interval, interval.means$steps, type = "l")
+interval.means$interval[which.max(interval.means$steps)]</code></pre>
+<img src="figure/average_daily_pattern.png" alt="Average daily activity pattern">
+<p>The maximum occurs at interval <strong>835</strong>, with an average of <strong>206.17 steps</strong>.</p>
+
+<h2>Imputing missing values</h2>
+<pre><code>total.missing &lt;- sum(is.na(activity$steps))
+interval.lookup &lt;- tapply(activity$steps, activity$interval, mean, na.rm = TRUE)
+activity.imputed &lt;- activity
+missing.rows &lt;- is.na(activity.imputed$steps)
+activity.imputed$steps[missing.rows] &lt;- interval.lookup[
+  as.character(activity.imputed$interval[missing.rows])
+]</code></pre>
+<p>There are <strong>2304</strong> missing values. They were replaced using the mean for the corresponding 5-minute interval.</p>
+<img src="figure/imputed_daily_steps_histogram.png" alt="Histogram after imputation">
+<p>After imputation, the mean is <strong>10766.19</strong> and the median is <strong>10766.19</strong>.</p>
+
+<h2>Weekdays versus weekends</h2>
+<pre><code>activity.imputed$daytype &lt;- ifelse(
+  weekdays(activity.imputed$date) %in% c("Saturday", "Sunday"),
+  "weekend", "weekday"
+)
+daytype.means &lt;- aggregate(steps ~ interval + daytype, activity.imputed, mean)
+library(lattice)
+xyplot(steps ~ interval | daytype, data = daytype.means,
+       layout = c(1, 2), type = "l")</code></pre>
+<img src="figure/weekday_weekend_panel.png" alt="Weekday and weekend activity pattern">
+<p>Weekday activity shows a pronounced morning peak, while weekend activity begins later and is more evenly distributed.</p>
+
+<h2>Conclusion</h2>
+<p>The analysis identifies a pre-imputation mean of <strong>10766.19</strong> daily steps and interval <strong>835</strong> as the most active interval. Interval-based imputation preserves the typical activity pattern and supports a complete comparison of weekdays and weekends.</p>
+</body></html>
